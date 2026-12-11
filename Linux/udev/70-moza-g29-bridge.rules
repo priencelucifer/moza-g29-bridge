@@ -1,0 +1,7 @@
+# moza-g29-bridge, Linux.
+# Lets the logged-in user open the MOZA wheel's input and raw HID nodes (needed for `probe` without sudo),
+# and the virtual G29's raw HID node, for games that read wheels through hidraw.
+# Install: sudo cp 70-moza-g29-bridge.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+SUBSYSTEM=="input", ATTRS{idVendor}=="346e", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="346e", TAG+="uaccess"
+KERNEL=="hidraw*", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c24f", TAG+="uaccess"

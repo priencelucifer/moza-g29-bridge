@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- One project, two builds. The build picks the one for the OS it runs on:
+       Windows: HIDMaestro virtual G29 + DirectInput (Windows\)
+       Linux:   USB/IP virtual G29 on vhci_hcd + evdev (Linux\) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>moza-g29-bridge</AssemblyName>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
+    <!-- Same target as HIDMaestro.Core 1.7.3 -->
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
+    <!-- MIT-licensed HIDMaestro binaries, copied into lib\ (see README) -->
+    <Reference Include="HIDMaestro.Core"><HintPath>lib\HIDMaestro.Core.dll</HintPath></Reference>
+    <PackageReference Include="SharpDX" Version="4.2.0" />
+    <PackageReference Include="SharpDX.DirectInput" Version="4.2.0" />
+    <Compile Remove="Linux\**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OS)' != 'Windows_NT'">
+    <Compile Remove="Windows\**" />
+    <!-- 'setup' writes this rule to /etc/udev/rules.d -->
+    <EmbeddedResource Include="Linux\udev\70-moza-g29-bridge.rules" LogicalName="70-moza-g29-bridge.rules" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The desktop app (App\) and its checks (tools\) are separate projects that reuse these files -->
+    <Compile Remove="App\**;tools\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="profiles\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

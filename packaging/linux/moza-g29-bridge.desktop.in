@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=MOZA G29 Bridge
+GenericName=Wheel bridge
+Comment=Use a MOZA wheel as a Logitech G29 in GeForce NOW
+Exec=@EXEC@
+TryExec=@TRYEXEC@
+Icon=moza-g29-bridge
+Terminal=false
+Categories=Game;
+Keywords=MOZA;Logitech;G29;wheel;GeForce NOW;racing;
+StartupWMClass=MozaG29Bridge

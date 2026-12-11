@@ -1,0 +1,325 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:MozaG29Bridge.Gui"
+        x:Class="MozaG29Bridge.Gui.MainWindow"
+        x:DataType="local:MainViewModel"
+        Title="MOZA G29 Bridge"
+        Icon="avares://MozaG29Bridge/Assets/icon.png"
+        Width="900" Height="680" MinWidth="720" MinHeight="600"
+        Background="{StaticResource WindowBg}"
+        WindowStartupLocation="CenterScreen">
+
+
+  <DockPanel Margin="28,20,28,20">
+
+    <!-- Top bar: name, wheel status, settings -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,18">
+      <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <TextBlock Text="MOZA" FontSize="20" FontWeight="Bold" Foreground="{StaticResource Accent}" />
+        <TextBlock Text="G29 Bridge" FontSize="20" FontWeight="SemiBold" />
+      </StackPanel>
+      <Border Grid.Column="1" Background="#1B2029" CornerRadius="16" Padding="12,6" Margin="0,0,10,0" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Ellipse Width="9" Height="9" VerticalAlignment="Center"
+                   Fill="{Binding WheelConnected, Converter={x:Static local:Converters.GoodOrWarn}}" />
+          <TextBlock Text="{Binding WheelText}" FontSize="13" VerticalAlignment="Center" />
+        </StackPanel>
+      </Border>
+      <Button Grid.Column="2" Classes="subtle" Content="Settings" Command="{Binding OpenSettings}"
+              IsVisible="{Binding ShowSettingsButton}" />
+    </Grid>
+
+    <!-- Details (log), shared by every page -->
+    <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="0,14,0,0">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+        <Button Classes="subtle" Content="{Binding DetailsButtonText}" Command="{Binding ToggleDetails}" FontSize="13" VerticalAlignment="Top" />
+        <TextBlock Grid.Column="1" Text="{Binding BusyText}" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="13" />
+      </Grid>
+      <TextBox IsVisible="{Binding ShowDetails}" Text="{Binding LogText}" IsReadOnly="True" Height="130"
+               FontFamily="Cascadia Mono,Consolas,DejaVu Sans Mono,monospace" FontSize="12" TextWrapping="NoWrap"
+               AcceptsReturn="True" x:Name="Log" />
+    </StackPanel>
+
+    <Panel>
+      <!-- ============================== HOME ============================== -->
+      <Grid IsVisible="{Binding IsHomePage}" RowDefinitions="Auto,*" RowSpacing="16">
+        <Border Classes="card">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+            <StackPanel Spacing="8" VerticalAlignment="Center">
+              <TextBlock Classes="h1" Text="{Binding Headline}" TextWrapping="Wrap" />
+              <TextBlock Classes="muted" Text="{Binding SubHeadline}" TextWrapping="Wrap" FontSize="15"
+                         Foreground="{Binding HasError, Converter={x:Static local:Converters.BadOrMuted}}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+              <Button Classes="primary big" Content="{Binding StartStopText}" Command="{Binding StartStop}" HorizontalAlignment="Stretch" />
+              <Button Content="Test wheel and pedals" Command="{Binding OpenTest}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                      IsVisible="{Binding !BridgeActive}" FontSize="13" />
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Classes="card">
+          <Grid ColumnDefinitions="*,*" RowDefinitions="*,Auto">
+            <StackPanel Spacing="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <TextBlock Classes="h2" Text="Steering" HorizontalAlignment="Center" />
+              <local:WheelGauge />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <TextBlock Classes="h2" Text="Pedals" HorizontalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" Spacing="26" HorizontalAlignment="Center">
+                <StackPanel Spacing="6" IsVisible="{Binding HasClutch}">
+                  <ProgressBar Classes="pedal" Value="{Binding Clutch}" />
+                  <TextBlock Text="Clutch" Classes="muted" HorizontalAlignment="Center" FontSize="13" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                  <ProgressBar Classes="pedal" Value="{Binding Brake}" />
+                  <TextBlock Text="Brake" Classes="muted" HorizontalAlignment="Center" FontSize="13" />
+                </StackPanel>
+                <StackPanel Spacing="6">
+                  <ProgressBar Classes="pedal" Value="{Binding Throttle}" />
+                  <TextBlock Text="Throttle" Classes="muted" HorizontalAlignment="Center" FontSize="13" />
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,18,0,0">
+              <Ellipse Width="9" Height="9" VerticalAlignment="Center"
+                       Fill="{Binding FfbActive, Converter={x:Static local:Converters.GoodOrIdle}}" />
+              <TextBlock Text="{Binding FfbText}" Classes="muted" FontSize="13" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- ============================== SETUP ============================== -->
+      <Grid IsVisible="{Binding IsSetupPage}" RowDefinitions="Auto,*,Auto" RowSpacing="16">
+        <StackPanel Spacing="6">
+          <TextBlock Text="{Binding StepNumber}" Foreground="{StaticResource Accent}" FontWeight="SemiBold" FontSize="13" />
+          <TextBlock Classes="h1" Text="{Binding StepTitle}" />
+          <TextBlock Classes="muted" Text="{Binding StepText}" TextWrapping="Wrap" FontSize="15" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Classes="card">
+          <Panel>
+            <!-- Checks -->
+            <ScrollViewer IsVisible="{Binding ShowChecks}">
+              <ItemsControl ItemsSource="{Binding Checks}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Spacing="14" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:CheckItem">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                      <Border Width="26" Height="26" CornerRadius="13" VerticalAlignment="Top"
+                              Background="{Binding State, Converter={x:Static local:Converters.CheckBrush}}">
+                        <TextBlock Text="{Binding State, Converter={x:Static local:Converters.CheckGlyph}}"
+                                   Foreground="#12151C" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                      </Border>
+                      <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Detail}" Classes="muted" TextWrapping="Wrap" FontSize="13" />
+                      </StackPanel>
+                      <Button Grid.Column="2" Classes="primary" Content="{Binding FixLabel}" IsVisible="{Binding HasFix}"
+                              VerticalAlignment="Center"
+                              Command="{Binding $parent[Window].((local:MainViewModel)DataContext).Fix}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Connect -->
+            <StackPanel IsVisible="{Binding ShowConnect}" Spacing="18" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <local:WheelGauge HorizontalAlignment="Center" />
+              <TextBlock Text="{Binding WheelText}" Classes="h2" HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <!-- Find steering / pedals -->
+            <Grid IsVisible="{Binding ShowDetect}" RowDefinitions="*,Auto,Auto,Auto" RowSpacing="14">
+              <Panel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <local:WheelGauge IsVisible="{Binding ShowSteerVisual}" />
+                <StackPanel IsVisible="{Binding ShowPedalVisual}" Spacing="8">
+                  <ProgressBar Classes="pedal" Value="{Binding StepProgress}" Width="64" Height="170" CornerRadius="12" />
+                  <TextBlock Text="{Binding PedalName}" Classes="muted" HorizontalAlignment="Center" />
+                </StackPanel>
+              </Panel>
+              <ProgressBar Grid.Row="1" Minimum="0" Maximum="1" Value="{Binding StepProgress}" Height="12" CornerRadius="6"
+                           Foreground="{StaticResource Accent}" Background="#262C37" IsVisible="{Binding ShowSteerVisual}" />
+              <TextBlock Grid.Row="2" Text="{Binding StepFound}" Classes="h2" Foreground="{StaticResource Good}" HorizontalAlignment="Center" />
+              <Button Grid.Row="3" Classes="subtle" Content="Start this step again" Command="{Binding Retry}" HorizontalAlignment="Center" FontSize="13" />
+            </Grid>
+
+            <!-- Summary -->
+            <StackPanel IsVisible="{Binding ShowSummary}" Spacing="14" VerticalAlignment="Center" HorizontalAlignment="Center">
+              <Border Width="64" Height="64" CornerRadius="32" Background="{StaticResource Good}" HorizontalAlignment="Center">
+                <TextBlock Text="✓" FontSize="34" FontWeight="Bold" Foreground="#12151C" HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Text="{Binding Summary}" Classes="muted" FontSize="15" LineHeight="24" HorizontalAlignment="Center" TextAlignment="Center" />
+            </StackPanel>
+          </Panel>
+        </Border>
+
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+          <Button Classes="subtle" Content="Back" Command="{Binding Back}" IsVisible="{Binding !ShowChecks}" />
+          <Button Grid.Column="2" Content="I have no clutch" Command="{Binding SkipClutch}" IsVisible="{Binding ShowSkip}" />
+          <Button Grid.Column="3" Classes="primary" Content="Continue" Command="{Binding Continue}" IsVisible="{Binding ShowContinue}" />
+          <Button Grid.Column="3" Classes="primary" Content="Finish" Command="{Binding Finish}" IsVisible="{Binding ShowFinish}" />
+        </Grid>
+      </Grid>
+
+
+      <!-- ============================== TEST ============================== -->
+      <Grid IsVisible="{Binding IsTestPage}" RowDefinitions="Auto,*,Auto" RowSpacing="14">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h1" Text="Test your wheel" />
+          <TextBlock Classes="muted" Text="{Binding TestStatus}" TextWrapping="Wrap" FontSize="14"
+                     Foreground="{Binding TestResultTone, Converter={x:Static local:Converters.StatusTone}}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="16">
+          <!-- Steering, pedals, buttons -->
+          <Border Classes="card" Padding="18">
+            <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
+              <TextBlock Classes="h2" Text="Steering and pedals" />
+              <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
+                <LayoutTransformControl>
+                  <LayoutTransformControl.LayoutTransform><ScaleTransform ScaleX="0.62" ScaleY="0.62" /></LayoutTransformControl.LayoutTransform>
+                  <local:WheelGauge />
+                </LayoutTransformControl>
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Text="{Binding SteerText}" FontSize="20" FontWeight="SemiBold" />
+                  <TextBlock Text="Turn fully both ways: the wheel here should follow yours." Classes="muted" FontSize="12" TextWrapping="Wrap" Width="150" />
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="4" IsVisible="{Binding HasClutch}" Width="108">
+                  <ProgressBar Classes="pedal" Value="{Binding Clutch}" Height="100" HorizontalAlignment="Center" />
+                  <TextBlock Text="Clutch" HorizontalAlignment="Center" FontSize="13" />
+                  <TextBlock Text="{Binding ClutchPeakText}" Classes="muted" HorizontalAlignment="Center" FontSize="11" />
+                  <CheckBox IsChecked="{Binding InvertClutch}" Content="Backwards" FontSize="12" HorizontalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Spacing="4" Width="108">
+                  <ProgressBar Classes="pedal" Value="{Binding Brake}" Height="100" HorizontalAlignment="Center" />
+                  <TextBlock Text="Brake" HorizontalAlignment="Center" FontSize="13" />
+                  <TextBlock Text="{Binding BrakePeakText}" Classes="muted" HorizontalAlignment="Center" FontSize="11" />
+                  <CheckBox IsChecked="{Binding InvertBrake}" Content="Backwards" FontSize="12" HorizontalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Spacing="4" Width="108">
+                  <ProgressBar Classes="pedal" Value="{Binding Throttle}" Height="100" HorizontalAlignment="Center" />
+                  <TextBlock Text="Throttle" HorizontalAlignment="Center" FontSize="13" />
+                  <TextBlock Text="{Binding ThrottlePeakText}" Classes="muted" HorizontalAlignment="Center" FontSize="11" />
+                  <CheckBox IsChecked="{Binding InvertThrottle}" Content="Backwards" FontSize="12" HorizontalAlignment="Center" />
+                </StackPanel>
+              </StackPanel>
+              <StackPanel Grid.Row="3" Spacing="4">
+                <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                           Text="Each pedal should show 0% at rest and 100% pressed fully. Full at rest? Tick Backwards." />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding LastButton}" FontSize="12" Foreground="{StaticResource Good}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="subtle" Content="Reset best" Command="{Binding ResetPeaks}" FontSize="12" Padding="8,2" />
+                </Grid>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- Force feedback -->
+          <Border Grid.Column="1" Classes="card" Padding="18">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="10">
+              <TextBlock Classes="h2" Text="Force feedback" />
+              <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <TextBlock Text="Strength" VerticalAlignment="Center" />
+                <Slider Grid.Column="1" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True"
+                        Value="{Binding FfbStrength}" Foreground="{StaticResource Accent}" />
+                <TextBlock Grid.Column="2" Text="{Binding FfbStrengthText}" FontWeight="SemiBold" VerticalAlignment="Center" Width="44" TextAlignment="Right" />
+              </Grid>
+              <CheckBox Grid.Row="2" IsChecked="{Binding ReverseForce}" Content="Reverse force (if the wheel goes the wrong way)" />
+              <UniformGrid Grid.Row="3" Columns="2" Margin="0,4,0,0">
+                <Button Content="Pull left" Command="{Binding PlayTest}" CommandParameter="left" IsEnabled="{Binding TestReady}" HorizontalAlignment="Stretch" Margin="0,0,6,8" />
+                <Button Content="Pull right" Command="{Binding PlayTest}" CommandParameter="right" IsEnabled="{Binding TestReady}" HorizontalAlignment="Stretch" Margin="6,0,0,8" />
+                <Button Content="Back to centre" Command="{Binding PlayTest}" CommandParameter="centre" IsEnabled="{Binding TestReady}" HorizontalAlignment="Stretch" Margin="0,0,6,8" />
+                <Button Content="Road bumps" Command="{Binding PlayTest}" CommandParameter="bumps" IsEnabled="{Binding TestReady}" HorizontalAlignment="Stretch" Margin="6,0,0,8" />
+                <Button Content="Heavy steering" Command="{Binding PlayTest}" CommandParameter="heavy" IsEnabled="{Binding TestReady}" HorizontalAlignment="Stretch" Margin="0,0,6,8" />
+                <Button Content="Centre spring" Command="{Binding PlayTest}" CommandParameter="spring" IsEnabled="{Binding TestReady}" HorizontalAlignment="Stretch" Margin="6,0,0,8" />
+              </UniformGrid>
+              <StackPanel Grid.Row="4" Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsTestPlaying}">
+                  <TextBlock Text="{Binding TestPlaying}" Foreground="{StaticResource Accent}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Content="Stop" Command="{Binding PlayTest}" CommandParameter="none" Padding="12,4" />
+                </Grid>
+                <TextBlock Text="{Binding TestResult}" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{Binding TestResultTone, Converter={x:Static local:Converters.StatusTone}}" />
+                <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                           Text="Let go of the wheel for Pull left and Pull right. For Back to centre, turn the wheel a quarter turn and hold it, press the button, then let go." />
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+          <TextBlock Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"
+                     Text="Strength, reverse force and pedal fixes are saved and used when you press Start." />
+          <Button Grid.Column="1" Classes="primary" Content="Done" Command="{Binding CloseTest}" />
+        </Grid>
+      </Grid>
+
+      <!-- ============================== SETTINGS ============================== -->
+      <Grid IsVisible="{Binding IsSettingsPage}" RowDefinitions="Auto,*,Auto" RowSpacing="16">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h1" Text="Settings" />
+          <TextBlock Classes="muted" Text="{Binding SettingsNote}" IsVisible="{Binding BridgeActive}" />
+        </StackPanel>
+        <ScrollViewer Grid.Row="1">
+          <StackPanel Spacing="16">
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="h2" Text="Force feedback" />
+                <ToggleSwitch IsChecked="{Binding ForceFeedback}" OnContent="The wheel pushes back, like in the game" OffContent="Off: steering and pedals only" />
+                <CheckBox IsChecked="{Binding ReverseForce}" Content="Reverse the force (use this if the wheel pulls into turns instead of resisting)" />
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                  <TextBlock Text="Strength" VerticalAlignment="Center" />
+                  <Slider Grid.Column="1" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10" TickFrequency="5" IsSnapToTickEnabled="True"
+                          Value="{Binding FfbStrength}" Foreground="{StaticResource Accent}" />
+                  <TextBlock Grid.Column="2" Text="{Binding FfbStrengthText}" FontWeight="SemiBold" VerticalAlignment="Center" Width="44" TextAlignment="Right" />
+                </Grid>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="h2" Text="Pedals and steering" />
+                <TextBlock Classes="muted" Text="{Binding AxisSettingsText}" TextWrapping="Wrap" FontSize="13" />
+                <Grid ColumnDefinitions="110,140,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="12">
+                  <TextBlock Text="Steering" VerticalAlignment="Center" />
+                  <ComboBox Grid.Column="1" ItemsSource="{x:Static local:MainViewModel.AxisChoices}" SelectedItem="{Binding SteerAxis}" HorizontalAlignment="Stretch" />
+                  <TextBlock Grid.Row="1" Text="Throttle" VerticalAlignment="Center" />
+                  <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{x:Static local:MainViewModel.AxisChoices}" SelectedItem="{Binding ThrottleAxis}" HorizontalAlignment="Stretch" />
+                  <CheckBox Grid.Row="1" Grid.Column="2" IsChecked="{Binding InvertThrottle}" Content="Reads backwards" />
+                  <TextBlock Grid.Row="2" Text="Brake" VerticalAlignment="Center" />
+                  <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{x:Static local:MainViewModel.AxisChoices}" SelectedItem="{Binding BrakeAxis}" HorizontalAlignment="Stretch" />
+                  <CheckBox Grid.Row="2" Grid.Column="2" IsChecked="{Binding InvertBrake}" Content="Reads backwards" />
+                  <TextBlock Grid.Row="3" Text="Clutch" VerticalAlignment="Center" />
+                  <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{x:Static local:MainViewModel.ClutchChoices}" SelectedItem="{Binding ClutchAxis}" HorizontalAlignment="Stretch" />
+                  <CheckBox Grid.Row="3" Grid.Column="2" IsChecked="{Binding InvertClutch}" Content="Reads backwards" />
+                </Grid>
+                <Button Content="Run setup again" Command="{Binding RunSetup}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <TextBlock Classes="h2" Text="Troubleshooting" />
+                <CheckBox IsVisible="{Binding IsLinux}" IsChecked="{Binding HideMoza}"
+                          Content="Hide the MOZA from games while the bridge runs, so they only see the G29" />
+                <CheckBox IsVisible="{Binding IsWindows}" IsChecked="{Binding ReinstallDriver}"
+                          Content="Install the virtual wheel driver again the next time I press Start" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Button Content="Remove leftover virtual wheel" Command="{Binding Cleanup}" />
+                  <TextBlock Classes="muted" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="420"
+                             Text="Use this if GeForce NOW ignores the wheel after a crash." />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        <Button Grid.Row="2" Classes="primary" Content="Done" Command="{Binding CloseSettings}" HorizontalAlignment="Right" />
+      </Grid>
+    </Panel>
+  </DockPanel>
+</Window>

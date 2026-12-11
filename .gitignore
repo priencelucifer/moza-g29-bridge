@@ -1,0 +1,7 @@
+bin/
+obj/
+# Not ours to redistribute: copy locally (see docs/DEVELOPING.md)
+profiles/*.json
+# GeForce NOW captures from hicwic/g25-w11-driver, kept local
+traces/
+dist/

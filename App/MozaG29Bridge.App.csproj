@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The desktop app. It is the bridge too: the window starts this same program as a child
+       process (app, then engine bridge and its options) to run the bridge code in ..\*.cs, so there's
+       one program to download. Like the command-line project, it builds for the OS it runs on. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>MozaG29Bridge</AssemblyName>
+    <RootNamespace>MozaG29Bridge.Gui</RootNamespace>
+    <StartupObject>MozaG29Bridge.Gui.EntryPoint</StartupObject>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(OS)' == 'Windows_NT'">
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Asks for Administrator once, when the app starts: HIDMaestro needs it to create the virtual G29 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OS)' != 'Windows_NT'">
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AppCheck" />
+    <AvaloniaResource Include="Assets\icon.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+  </ItemGroup>
+
+  <!-- The bridge itself, shared with the command-line project -->
+  <ItemGroup>
+    <Compile Include="..\*.cs" Link="Bridge\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OS)' == 'Windows_NT'">
+    <Compile Include="..\Windows\*.cs" Link="Bridge\Windows\%(Filename)%(Extension)" />
+    <Reference Include="HIDMaestro.Core"><HintPath>..\lib\HIDMaestro.Core.dll</HintPath></Reference>
+    <PackageReference Include="SharpDX" Version="4.2.0" />
+    <PackageReference Include="SharpDX.DirectInput" Version="4.2.0" />
+    <!-- WinForms is only used for the hidden window DirectInput needs; keep its names out of the UI code -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(OS)' != 'Windows_NT'">
+    <Compile Include="..\Linux\*.cs" Link="Bridge\Linux\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Linux\udev\70-moza-g29-bridge.rules" LogicalName="70-moza-g29-bridge.rules" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\profiles\*.json" Link="profiles\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

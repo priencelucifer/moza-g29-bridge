@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:MozaG29Bridge.Gui"
+             x:Class="MozaG29Bridge.Gui.WheelGauge"
+             x:DataType="local:MainViewModel">
+  <!-- A steering wheel that turns with the real one (as on a 900° wheel). -->
+  <Panel Width="132" Height="132">
+    <Panel.RenderTransform>
+      <RotateTransform Angle="{Binding SteerDegrees}" />
+    </Panel.RenderTransform>
+    <Ellipse Stroke="#3A4250" StrokeThickness="12" />
+    <Ellipse Width="34" Height="34" Fill="#3A4250" />
+    <Rectangle Width="56" Height="10" Fill="#3A4250" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="8,0,0,0" />
+    <Rectangle Width="56" Height="10" Fill="#3A4250" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+    <Rectangle Width="10" Height="16" Fill="{StaticResource Accent}" VerticalAlignment="Top" RadiusX="3" RadiusY="3" />
+  </Panel>
+</UserControl>
