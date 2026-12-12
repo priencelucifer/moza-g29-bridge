@@ -32,7 +32,14 @@ build is cross-compiled there, and still gets its Administrator manifest and ico
 ```bash
 ./packaging/windows/build-release.sh   # dist/moza-g29-bridge-<version>-windows-x64.zip (also needs zip)
 ./packaging/linux/build-release.sh     # dist/moza-g29-bridge-<version>-linux-x64.tar.gz
+./packaging/linux/build-packages.sh    # .deb and .rpm from the Linux build (needs dpkg-deb and rpmbuild)
 ```
+
+The packages install to `/opt/moza-g29-bridge` and include the udev rule and the vhci-hcd
+boot setting, so Linux setup needs no password step. The **Linux packages** workflow
+(`.github/workflows/linux-packages.yml`, run from the Actions tab) builds them, installs and
+removes each on clean Ubuntu, Debian and Fedora, and attaches them to a release if you give
+it a tag.
 
 The version comes from `<Version>` in `App/MozaG29Bridge.App.csproj`. Both scripts leave
 out the G29 profile and debug symbols, and add a `licenses` folder

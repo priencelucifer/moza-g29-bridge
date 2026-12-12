@@ -92,17 +92,20 @@ feedback you need Linux **6.15 or newer** (check with `uname -r`); older version
 steering and pedals. Set the wheel to **900°** first, in Pit House on Windows or with a Linux
 tool such as Boxflat.
 
-**First time**
+**First time.** Download the file for your Linux from the [Releases page](../../releases) and
+install it:
 
-1. Download the Linux file (`...-linux-x64.tar.gz`) from the [Releases page](../../releases),
-   right-click it and choose **Extract Here**.
-2. Open a terminal in that folder (right-click inside it, **Open in Terminal**) and run:
-   ```bash
-   ./install.sh
-   ```
-3. Open **MOZA G29 Bridge** from your app menu and press **Set it up**. It asks for your
-   password once.
-4. Unplug the wheel, plug it back in, and finish the setup.
+| Your Linux | Download | Install it with |
+| --- | --- | --- |
+| Ubuntu, Linux Mint, Debian | `moza-g29-bridge_..._amd64.deb` | `sudo apt install ./moza-g29-bridge_*_amd64.deb` |
+| Fedora | `moza-g29-bridge-...x86_64.rpm` | `sudo dnf install ./moza-g29-bridge-*.x86_64.rpm` |
+| Anything else | `moza-g29-bridge-...-linux-x64.tar.gz` | Extract it, open a terminal in that folder and run `./install.sh` |
+
+Run the command in a terminal opened in your Downloads folder. Then:
+
+1. Unplug the wheel and plug it back in.
+2. Open **MOZA G29 Bridge** from your app menu and follow the setup. If you used the `.tar.gz`,
+   press **Set it up** first; it asks for your password once.
 
 **Every time:** open the app and press **Start** (it asks for your password), then open GeForce
 NOW. Press **Stop** when you're done.
@@ -144,13 +147,15 @@ can uninstall it.
 <details>
 <summary>Linux</summary>
 
-```bash
-~/.local/share/moza-g29-bridge/uninstall.sh
-sudo rm /etc/udev/rules.d/70-moza-g29-bridge.rules /etc/modules-load.d/vhci-hcd.conf
-```
+- Installed from the `.deb`: `sudo apt purge moza-g29-bridge`
+- Installed from the `.rpm`: `sudo dnf remove moza-g29-bridge`
+- Installed from the `.tar.gz`:
+  ```bash
+  ~/.local/share/moza-g29-bridge/uninstall.sh
+  sudo rm /etc/udev/rules.d/70-moza-g29-bridge.rules /etc/modules-load.d/vhci-hcd.conf
+  ```
 
-The first line removes the app and its menu entry; the second removes the two system files that
-setup added. Your settings are in `~/.config/moza-g29-bridge`.
+Your settings are in `~/.config/moza-g29-bridge` if you want to delete them too.
 
 </details>
 
