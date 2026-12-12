@@ -1,0 +1,118 @@
+# Builds the .deb and .rpm, installs and removes each one on clean systems, and (optionally)
+# attaches them to a release. Run it from the Actions tab.
+name: Linux packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Release tag to attach the packages to, such as v0.1.0. Leave empty to only build and test.
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Install rpmbuild
+        run: sudo apt-get update && sudo apt-get install -y rpm
+      - name: Build the app
+        run: sh packaging/linux/build-release.sh
+      - name: Build the packages
+        run: sh packaging/linux/build-packages.sh
+      - name: Checksums
+        run: cd dist && sha256sum *.deb *.rpm | tee SHA256SUMS-packages.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/SHA256SUMS-packages.txt
+
+  test-deb:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: ['ubuntu:24.04', 'debian:12']
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+      - name: Install
+        run: apt-get update && apt-get install -y ./moza-g29-bridge_*_amd64.deb
+      - name: Check the installed app
+        run: |
+          set -eux
+          test -x /opt/moza-g29-bridge/MozaG29Bridge
+          test -f /usr/share/applications/moza-g29-bridge.desktop
+          test -f /etc/udev/rules.d/70-moza-g29-bridge.rules
+          test -f /etc/modules-load.d/vhci-hcd.conf
+          moza-g29-bridge --engine selftest
+      - name: Open the window on a virtual screen
+        run: |
+          apt-get install -y xvfb xauth
+          status=0; timeout 20 xvfb-run -a moza-g29-bridge --demo || status=$?
+          echo "exit status $status (124 = still running after 20 s, which is what we want)"
+          test "$status" = 124
+      - name: Remove
+        run: |
+          set -eux
+          apt-get remove -y moza-g29-bridge
+          test ! -e /opt/moza-g29-bridge/MozaG29Bridge
+          test ! -e /usr/share/applications/moza-g29-bridge.desktop
+
+  test-rpm:
+    needs: build
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+      - name: Install
+        run: dnf install -y ./moza-g29-bridge-*.x86_64.rpm
+      - name: Check the installed app
+        run: |
+          set -eux
+          test -x /opt/moza-g29-bridge/MozaG29Bridge
+          test -f /usr/share/applications/moza-g29-bridge.desktop
+          test -f /etc/udev/rules.d/70-moza-g29-bridge.rules
+          test -f /etc/modules-load.d/vhci-hcd.conf
+          moza-g29-bridge --engine selftest
+      - name: Open the window on a virtual screen
+        run: |
+          dnf install -y xorg-x11-server-Xvfb xauth which
+          status=0; timeout 20 xvfb-run -a moza-g29-bridge --demo || status=$?
+          echo "exit status $status (124 = still running after 20 s, which is what we want)"
+          test "$status" = 124
+      - name: Remove
+        run: |
+          set -eux
+          dnf remove -y moza-g29-bridge
+          test ! -e /opt/moza-g29-bridge/MozaG29Bridge
+
+  publish:
+    needs: [test-deb, test-rpm]
+    if: inputs.release != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release }}
+        run: gh release upload "$TAG" *.deb *.rpm SHA256SUMS-packages.txt --clobber -R "$GITHUB_REPOSITORY"
